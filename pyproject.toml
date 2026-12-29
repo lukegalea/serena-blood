@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "serena-blood"
+version = "0.1.0"
+description = "Out-of-tree Serena/SolidLSP language-server adapter for the Blood programming language"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Luke Galea" }]
+requires-python = ">=3.11,<3.15"
+dependencies = ["serena-agent>=2.1.0,<3"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Homepage = "https://github.com/lukegalea/serena-blood"
+
+[project.entry-points."solidlsp.language_server_registration"]
+blood = "serena_blood:register"
+
+[project.scripts]
+serena-blood = "serena_blood.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/serena_blood"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+markers = [
+    "blood: language server running for Blood",
+    "compiler_backend: tests exercising the compiler blood lsp backend",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.uv]
+# serena-agent pulls in the GPL-3.0-or-later Serena application code as a runtime
+# dependency; solidlsp itself (the code we integrate against) is MIT.

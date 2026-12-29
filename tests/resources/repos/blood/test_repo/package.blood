@@ -1,0 +1,5 @@
+Package {
+    name: "test_repo"
+    version: "0.1.0"
+    entry: "test_repo.main"
+}

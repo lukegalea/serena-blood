@@ -1,0 +1,18 @@
+namespace test_repo.helper
+
+pub fn shout(s: str) -> str {
+    "!$s!"
+}
+
+pub struct Caps {
+    pub text: str,
+    pub width: u64,
+}
+
+pub fn Caps.render(c: Caps) -> str {
+    "[${c.text}]"
+}
+
+test "shouts a" {
+    assert shout("a") == "!a!"
+}

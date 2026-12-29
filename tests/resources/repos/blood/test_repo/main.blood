@@ -1,0 +1,13 @@
+namespace test_repo
+
+pub fn greet(name: str) -> str {
+    "hello, $name\n"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(helper.shout(greet("world")))?
+}
+
+test "greets" {
+    assert greet("blood") == "hello, blood\n"
+}
