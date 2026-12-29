@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Python 3.13
+        run: uv python install 3.13
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Lint
+        run: uvx ruff check .
+
+      - name: Prefetch standalone language server
+        run: uv run serena-blood install --dir ~/.cache/serena-blood
+
+      - name: Install Blood toolchain
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Run Blood adapter tests
+        run: uv run pytest -m blood -v
+
+      - name: Validate fixture project
+        run: |
+          cd tests/resources/repos/blood/test_repo
+          blood check
+          blood test

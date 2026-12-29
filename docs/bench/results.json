@@ -1,0 +1,56 @@
+{
+  "bloodshot-title-card": {
+    "baseline": {
+      "cost_median": 0.0455,
+      "cost_total": 0.2738,
+      "n": 5,
+      "successes": 5,
+      "timed_out": 0,
+      "tool_calls_median": 65.0,
+      "tool_errors": 8,
+      "tool_mix": {
+        "bash": 271,
+        "edit": 8,
+        "read": 86,
+        "write": 5
+      },
+      "total_tokens_median": 2531926.0,
+      "total_tokens_minmax": [
+        1635389.0,
+        7066451.0
+      ],
+      "turns_median": 45.0,
+      "wall_sec_median": 498.959,
+      "wall_sec_minmax": [
+        110.09,
+        1061.563
+      ]
+    },
+    "serena": {
+      "cost_median": 0.0573,
+      "cost_total": 0.2901,
+      "n": 5,
+      "successes": 5,
+      "timed_out": 0,
+      "tool_calls_median": 76.0,
+      "tool_errors": 10,
+      "tool_mix": {
+        "bash": 249,
+        "edit": 3,
+        "read": 121,
+        "write": 5
+      },
+      "total_tokens_median": 4507993.0,
+      "total_tokens_minmax": [
+        1780058.0,
+        5032149.0
+      ],
+      "turns_median": 61.0,
+      "wall_sec_median": 231.76,
+      "wall_sec_minmax": [
+        173.739,
+        753.759
+      ]
+    }
+  }
+}

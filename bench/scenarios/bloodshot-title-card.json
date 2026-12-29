@@ -1,0 +1,25 @@
+{
+  "id": "bloodshot-title-card",
+  "task_file": "bench/tasks/bloodshot-title-card.md",
+  "workspace": ".work/Bloodshot",
+  "workspace_commit": "b3789d2e28358dd4724d525e7131d82195ff60e6",
+  "model": "openrouter/deepseek/deepseek-v4.1-flash",
+  "thinking": "medium",
+  "n": 5,
+  "timeout_sec": 1800,
+  "gate_timeout_sec": 900,
+  "skill": "skills/bloodshot",
+  "tools": {
+    "baseline": "read,bash,edit,write,grep,find,ls",
+    "serena": "read,bash,edit,write,grep,find,ls,mcp__serena__get_symbols_overview,mcp__serena__find_symbol,mcp__serena__find_referencing_symbols,mcp__serena__replace_symbol_body,mcp__serena__insert_after_symbol,mcp__serena__insert_before_symbol"
+  },
+  "gate": [
+    "./scripts/bloodshot verify bench_title",
+    "./target/bench_title --still target/bench_f30.png --at f30"
+  ],
+  "artifacts": [
+    "src/examples/studies/bench_title.blood",
+    "target/bench_f30.png"
+  ],
+  "reset": "git checkout -- . && git clean -fd -- src .pi .serena && rm -f target/bench_title target/bench_f30.png"
+}

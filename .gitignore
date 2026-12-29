@@ -21,3 +21,4 @@ devenv.local.yaml
 
 # pre-commit
 .pre-commit-config.yaml
+bench/bench-run.log
