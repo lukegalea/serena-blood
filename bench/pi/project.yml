@@ -1,0 +1,13 @@
+# Serena project configuration template for the Bloodshot benchmark workspace.
+# bench/run.py copies this to <bloodshot>/.serena/project.yml with substitutions.
+project_name: Bloodshot
+agent_interface: tools
+language_servers:
+  - blood
+ignore_all_files_in_gitignore: true
+ignored_paths:
+  - target
+ls_specific_settings:
+  blood:
+    backend: standalone
+@EXCLUDED_TOOLS@

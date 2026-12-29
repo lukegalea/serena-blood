@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "serena": {
+      "command": "@REPO@/.venv/bin/serena",
+      "args": [
+        "start-mcp-server",
+        "--project",
+        "@BLOODSHOT@",
+        "--context",
+        "@CONTEXT@",
+        "--transport",
+        "stdio"
+      ],
+      "cwd": "@BLOODSHOT@",
+      "timeout": 120,
+      "exposure": "direct",
+      "description": "Symbol-level navigation and editing for Blood via the Blood language server"
+    }
+  }
+}
