@@ -1,55 +1,99 @@
 {
   "bloodshot-title-card": {
     "baseline": {
-      "cost_median": 0.0455,
-      "cost_total": 0.2738,
+      "cache_read_median": 198784.0,
+      "cost_median": 0.0112,
+      "cost_total": 0.067,
+      "input_median": 27186.0,
       "n": 5,
+      "output_median": 7651.0,
+      "peak_ctx_tokens_median": 28985.0,
+      "runs_with_zero_serena_calls": 5,
+      "serena_calls_median": 0.0,
       "successes": 5,
       "timed_out": 0,
-      "tool_calls_median": 65.0,
-      "tool_errors": 8,
+      "tool_calls_median": 18.0,
+      "tool_errors": 2,
       "tool_mix": {
-        "bash": 271,
-        "edit": 8,
-        "read": 86,
-        "write": 5
+        "bash": 67,
+        "grep": 1,
+        "read": 29
       },
-      "total_tokens_median": 2531926.0,
+      "total_tokens_median": 274578.0,
       "total_tokens_minmax": [
-        1635389.0,
-        7066451.0
+        150019.0,
+        478046.0
       ],
-      "turns_median": 45.0,
-      "wall_sec_median": 498.959,
+      "turns_median": 13.0,
+      "wall_sec_median": 388.3,
       "wall_sec_minmax": [
-        110.09,
-        1061.563
+        42.163,
+        821.658
       ]
     },
     "serena": {
-      "cost_median": 0.0573,
-      "cost_total": 0.2901,
+      "cache_read_median": 218902.0,
+      "cost_median": 0.0095,
+      "cost_total": 0.0578,
+      "input_median": 28529.0,
       "n": 5,
+      "output_median": 6658.0,
+      "peak_ctx_tokens_median": 29128.0,
+      "runs_with_zero_serena_calls": 0,
+      "serena_calls_median": 1.0,
       "successes": 5,
       "timed_out": 0,
-      "tool_calls_median": 76.0,
-      "tool_errors": 10,
+      "tool_calls_median": 16.0,
+      "tool_errors": 3,
       "tool_mix": {
-        "bash": 249,
-        "edit": 3,
-        "read": 121,
-        "write": 5
+        "bash": 58,
+        "find": 1,
+        "grep": 1,
+        "ls": 1,
+        "mcp__serena__initial_instructions": 5,
+        "read": 18
       },
-      "total_tokens_median": 4507993.0,
+      "total_tokens_median": 255628.0,
       "total_tokens_minmax": [
-        1780058.0,
-        5032149.0
+        204951.0,
+        516834.0
       ],
-      "turns_median": 61.0,
-      "wall_sec_median": 231.76,
+      "turns_median": 13.0,
+      "wall_sec_median": 412.161,
       "wall_sec_minmax": [
-        173.739,
-        753.759
+        24.417,
+        938.431
+      ]
+    },
+    "serena_only": {
+      "cache_read_median": 143104.0,
+      "cost_median": 0.006,
+      "cost_total": 0.0421,
+      "input_median": 18513.0,
+      "n": 5,
+      "output_median": 4876.0,
+      "peak_ctx_tokens_median": 22769.0,
+      "runs_with_zero_serena_calls": 0,
+      "serena_calls_median": 1.0,
+      "successes": 5,
+      "timed_out": 0,
+      "tool_calls_median": 12.0,
+      "tool_errors": 3,
+      "tool_mix": {
+        "bash": 55,
+        "mcp__serena__get_symbols_overview": 2,
+        "mcp__serena__initial_instructions": 5
+      },
+      "total_tokens_median": 167260.0,
+      "total_tokens_minmax": [
+        141051.0,
+        197701.0
+      ],
+      "turns_median": 10.0,
+      "wall_sec_median": 382.371,
+      "wall_sec_minmax": [
+        362.867,
+        418.222
       ]
     }
   }

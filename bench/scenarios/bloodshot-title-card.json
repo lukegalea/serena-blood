@@ -9,9 +9,22 @@
   "timeout_sec": 1800,
   "gate_timeout_sec": 900,
   "skill": "skills/bloodshot",
-  "tools": {
-    "baseline": "read,bash,edit,write,grep,find,ls",
-    "serena": "read,bash,edit,write,grep,find,ls,mcp__serena__get_symbols_overview,mcp__serena__find_symbol,mcp__serena__find_referencing_symbols,mcp__serena__replace_symbol_body,mcp__serena__insert_after_symbol,mcp__serena__insert_before_symbol"
+  "arms": {
+    "baseline": {
+      "tools": "read,bash,edit,write,grep,find,ls",
+      "mcp": false,
+      "append_system_prompt": null
+    },
+    "serena": {
+      "tools": "read,bash,edit,write,grep,find,ls,mcp__serena__get_symbols_overview,mcp__serena__find_symbol,mcp__serena__find_referencing_symbols,mcp__serena__replace_symbol_body,mcp__serena__insert_after_symbol,mcp__serena__insert_before_symbol,mcp__serena__initial_instructions",
+      "mcp": true,
+      "append_system_prompt": "Serena's MCP symbol tools (mcp__serena__*) are available for navigating and editing this codebase. Begin by calling mcp__serena__initial_instructions, then prefer mcp__serena__get_symbols_overview and mcp__serena__find_symbol (with include_body) over reading whole source files."
+    },
+    "serena_only": {
+      "tools": "bash,edit,write,mcp__serena__get_symbols_overview,mcp__serena__find_symbol,mcp__serena__find_referencing_symbols,mcp__serena__replace_symbol_body,mcp__serena__insert_after_symbol,mcp__serena__insert_before_symbol,mcp__serena__initial_instructions",
+      "mcp": true,
+      "append_system_prompt": "Serena's MCP symbol tools (mcp__serena__*) are available for navigating and editing this codebase. Begin by calling mcp__serena__initial_instructions, then prefer mcp__serena__get_symbols_overview and mcp__serena__find_symbol (with include_body) over reading whole source files."
+    }
   },
   "gate": [
     "./scripts/bloodshot verify bench_title",

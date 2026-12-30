@@ -9,8 +9,11 @@ events.jsonl, stderr.log, sessions/, gate.log, and result.json.
 """
 
 import argparse
+import importlib.resources
 import json
 import os
+import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -98,6 +101,7 @@ def parse_events(events_path: Path) -> dict:
     tool_calls: dict[str, int] = {}
     tool_errors = 0
     turns = 0
+    peak_context_tokens = 0
     with events_path.open() as f:
         for line in f:
             line = line.strip()
@@ -113,12 +117,21 @@ def parse_events(events_path: Path) -> dict:
                 for k in usage_keys:
                     usage[k] += int(u.get(k) or 0)
                 usage["cost_total"] += float((u.get("cost") or {}).get("total") or 0.0)
+                peak_context_tokens = max(peak_context_tokens, int(u.get("input") or 0) + int(u.get("cacheRead") or 0))
             elif ev.get("type") == "tool_execution_end":
                 name = ev.get("toolName") or "unknown"
                 tool_calls[name] = tool_calls.get(name, 0) + 1
                 if ev.get("isError"):
                     tool_errors += 1
-    return {"usage": usage, "tool_calls": tool_calls, "tool_errors": tool_errors, "turns": turns}
+    serena_tool_calls = sum(count for name, count in tool_calls.items() if name.startswith("mcp__serena__"))
+    return {
+        "usage": usage,
+        "tool_calls": tool_calls,
+        "tool_errors": tool_errors,
+        "turns": turns,
+        "serena_tool_calls": serena_tool_calls,
+        "peak_context_tokens": peak_context_tokens,
+    }
 
 
 def arm_order(round_index: int, arms: list[str]) -> list[str]:
@@ -128,16 +141,30 @@ def arm_order(round_index: int, arms: list[str]) -> list[str]:
 
 
 def prepare_workspace(workspace: Path, arm: str, template_mcp: str, template_project: str) -> None:
-    """Materialize the Serena project config in both arms; MCP config only for the serena arm."""
+    """Materialize the Serena project config in both arms; MCP config only for MCP arms."""
     project_dir = workspace / ".serena"
     project_dir.mkdir(exist_ok=True)
     (project_dir / "project.yml").write_text(template_project)
     mcp_path = workspace / ".pi" / "mcp.json"
-    if arm == "serena":
+    if arm["mcp"]:
         mcp_path.parent.mkdir(exist_ok=True)
         mcp_path.write_text(template_mcp)
     else:
         mcp_path.unlink(missing_ok=True)
+
+
+def ensure_serena_home() -> Path:
+    """Materialize an isolated Serena home under .work so runs do not depend on the user's
+    global config; trust all project path patterns (the benchmark roots are throwaway copies)."""
+    home = REPO_ROOT / ".work" / "serena-home"
+    home.mkdir(parents=True, exist_ok=True)
+    config_path = home / "serena_config.yml"
+    if not config_path.exists():
+        template = importlib.resources.files("serena") / "resources" / "serena_config.template.yml"
+        text = template.read_text(encoding="utf-8")
+        text = re.sub(r"(?m)^trusted_project_path_patterns:.*$", 'trusted_project_path_patterns: ["**"]', text)
+        config_path.write_text(text, encoding="utf-8")
+    return home
 
 
 def main() -> int:
@@ -146,6 +173,7 @@ def main() -> int:
     parser.add_argument("--n", type=int, default=None, help="override runs per arm")
     parser.add_argument("--arms", default=None, help="comma-separated arm subset, e.g. baseline,serena")
     parser.add_argument("--out", default="bench/runs")
+    parser.add_argument("--fresh", action="store_true", help="delete existing results for this scenario first")
     args = parser.parse_args()
 
     if not PI.is_file():
@@ -158,11 +186,12 @@ def main() -> int:
 
     scenario = json.loads(Path(args.scenario).read_text())
     n = args.n or scenario["n"]
-    all_arms = list(scenario["tools"].keys())
-    arms = [a.strip() for a in args.arms.split(",")] if args.arms else all_arms
+    scenario_arms = scenario["arms"]
+    arm_order_canonical = [a for a in ("baseline", "serena", "serena_only") if a in scenario_arms]
+    arms = [a.strip() for a in args.arms.split(",")] if args.arms else arm_order_canonical
     for arm in arms:
-        if arm not in all_arms:
-            print(f"error: unknown arm {arm!r}; known: {all_arms}", file=sys.stderr)
+        if arm not in scenario_arms:
+            print(f"error: unknown arm {arm!r}; known: {list(scenario_arms)}", file=sys.stderr)
             return 2
 
     workspace = REPO_ROOT / scenario.get("workspace", ".work/Bloodshot")
@@ -188,10 +217,19 @@ def main() -> int:
         template_mcp.replace("@REPO@", str(REPO_ROOT))
         .replace("@BLOODSHOT@", str(workspace))
         .replace("@CONTEXT@", "ide")
+        .replace("@SERENA_HOME@", str(ensure_serena_home()))
     )
     template_project = template_project.replace("@EXCLUDED_TOOLS@\n", "").replace("@EXCLUDED_TOOLS@", "")
 
     out_root = REPO_ROOT / args.out / scenario["id"]
+    if out_root.exists():
+        if not args.fresh:
+            print(
+                f"error: results already exist in {out_root}; pass --fresh to delete them first",
+                file=sys.stderr,
+            )
+            return 2
+        shutil.rmtree(out_root)
     out_root.mkdir(parents=True, exist_ok=True)
 
     env = dict(os.environ)
@@ -200,12 +238,10 @@ def main() -> int:
 
     for round_index in range(1, n + 1):
         for arm in arm_order(round_index, arms):
+            arm_cfg = scenario_arms[arm]
             run_dir = out_root / f"{arm}-{round_index}"
             run_dir.mkdir(parents=True, exist_ok=True)
             print(f"=== {scenario['id']} round {round_index} arm {arm} -> {run_dir} ===", flush=True)
-
-            subprocess.run(scenario["reset"], cwd=str(workspace), shell=True, check=True, capture_output=True)
-            prepare_workspace(workspace, arm, template_mcp, template_project)
 
             argv = [
                 str(PI),
@@ -223,14 +259,19 @@ def main() -> int:
                 "-np",
                 "--no-themes",
                 "--tools",
-                scenario["tools"][arm],
+                arm_cfg["tools"],
                 "--session-dir",
                 str(run_dir / "sessions"),
                 "-a",
-                "--",
-                task_text,
             ]
-            if arm == "baseline":
+            if arm_cfg.get("append_system_prompt"):
+                argv += ["--append-system-prompt", arm_cfg["append_system_prompt"]]
+            task_for_run = task_text
+            if arm_cfg["mcp"] and arm_cfg.get("append_system_prompt"):
+                # escalate: repeat the nudge inside the task text so the model cannot miss the tools
+                task_for_run = arm_cfg["append_system_prompt"] + "\n\n" + task_text
+            argv += ["--", task_for_run]
+            if not arm_cfg["mcp"]:
                 argv.insert(-2, "--no-mcp")
 
             exit_code, wall_sec, timed_out = run_process(
@@ -281,7 +322,8 @@ def main() -> int:
             (run_dir / "result.json").write_text(json.dumps(result, indent=2))
             print(
                 f"  success={success} wall={wall_sec:.1f}s turns={stats['turns']} "
-                f"tokens={stats['usage']['totalTokens']} cost=${stats['usage']['cost_total']:.4f}",
+                f"tokens={stats['usage']['totalTokens']} cost=${stats['usage']['cost_total']:.4f} "
+                f"serena_calls={stats['serena_tool_calls']} peak_ctx={stats['peak_context_tokens']}",
                 flush=True,
             )
 

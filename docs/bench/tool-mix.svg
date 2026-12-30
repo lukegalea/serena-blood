@@ -3,20 +3,26 @@
 <rect width="640" height="360" fill="white"/>
 <text x="64" y="24" font-family="sans-serif" font-size="16" font-weight="bold" fill="#1f2328">Tool calls (total per arm)</text>
 <line x1="64" y1="312" x2="616" y2="312" stroke="#d0d7de" stroke-width="1"/>
-<rect x="119.2" y="142.4" width="165.6" height="169.6" fill="#1f6feb"/>
-<rect x="119.2" y="88.6" width="165.6" height="53.8" fill="#8250df"/>
-<rect x="119.2" y="83.6" width="165.6" height="5.0" fill="#bf3989"/>
-<rect x="119.2" y="80.5" width="165.6" height="3.1" fill="#d4a72c"/>
-<text x="202.0" y="74.5" font-family="sans-serif" font-size="13" fill="#1f2328" text-anchor="middle">370</text>
-<text x="202.0" y="330.0" font-family="sans-serif" font-size="12" fill="#57606a" text-anchor="middle">baseline (file tools)</text>
-<rect x="395.2" y="156.2" width="165.6" height="155.8" fill="#1f6feb"/>
-<rect x="395.2" y="80.5" width="165.6" height="75.7" fill="#8250df"/>
-<rect x="395.2" y="78.6" width="165.6" height="1.9" fill="#bf3989"/>
-<rect x="395.2" y="75.5" width="165.6" height="3.1" fill="#d4a72c"/>
-<text x="478.0" y="69.5" font-family="sans-serif" font-size="13" fill="#1f2328" text-anchor="middle">378</text>
-<text x="478.0" y="330.0" font-family="sans-serif" font-size="12" fill="#57606a" text-anchor="middle">serena (symbol tools)</text>
+<rect x="100.8" y="148.6" width="110.4" height="163.4" fill="#1f6feb"/>
+<rect x="100.8" y="77.9" width="110.4" height="70.7" fill="#8250df"/>
+<rect x="100.8" y="75.5" width="110.4" height="2.4" fill="#d4a72c"/>
+<text x="156.0" y="69.5" font-family="sans-serif" font-size="13" fill="#1f2328" text-anchor="middle">97</text>
+<text x="156.0" y="330.0" font-family="sans-serif" font-size="12" fill="#57606a" text-anchor="middle">baseline (file tools)</text>
+<rect x="284.8" y="170.6" width="110.4" height="141.4" fill="#1f6feb"/>
+<rect x="284.8" y="126.7" width="110.4" height="43.9" fill="#8250df"/>
+<rect x="284.8" y="114.5" width="110.4" height="12.2" fill="#bf3989"/>
+<rect x="284.8" y="112.1" width="110.4" height="2.4" fill="#d4a72c"/>
+<rect x="284.8" y="109.6" width="110.4" height="2.4" fill="#cf222e"/>
+<rect x="284.8" y="107.2" width="110.4" height="2.4" fill="#57606a"/>
+<text x="340.0" y="101.2" font-family="sans-serif" font-size="13" fill="#1f2328" text-anchor="middle">84</text>
+<text x="340.0" y="330.0" font-family="sans-serif" font-size="12" fill="#57606a" text-anchor="middle">serena (symbol tools)</text>
+<rect x="468.8" y="177.9" width="110.4" height="134.1" fill="#1f6feb"/>
+<rect x="468.8" y="165.7" width="110.4" height="12.2" fill="#bf3989"/>
+<rect x="468.8" y="160.8" width="110.4" height="4.9" fill="#1a7f37"/>
+<text x="524.0" y="154.8" font-family="sans-serif" font-size="13" fill="#1f2328" text-anchor="middle">62</text>
+<text x="524.0" y="330.0" font-family="sans-serif" font-size="12" fill="#57606a" text-anchor="middle">serena-only (symbol tools replace read)</text>
 <text x="64" y="350" font-family="sans-serif" font-size="11" fill="#1f2328"><tspan fill="#1f6feb">&#9632;</tspan> bash</text>
 <text x="136" y="350" font-family="sans-serif" font-size="11" fill="#1f2328"><tspan fill="#8250df">&#9632;</tspan> read</text>
-<text x="208" y="350" font-family="sans-serif" font-size="11" fill="#1f2328"><tspan fill="#bf3989">&#9632;</tspan> edit</text>
-<text x="280" y="350" font-family="sans-serif" font-size="11" fill="#1f2328"><tspan fill="#d4a72c">&#9632;</tspan> write</text>
+<text x="208" y="350" font-family="sans-serif" font-size="11" fill="#1f2328"><tspan fill="#bf3989">&#9632;</tspan> mcp__serena__initial_instructions</text>
+<text x="512" y="350" font-family="sans-serif" font-size="11" fill="#1f2328"><tspan fill="#d4a72c">&#9632;</tspan> grep</text>
 </svg>

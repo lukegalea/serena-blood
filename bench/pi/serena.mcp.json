@@ -11,7 +11,7 @@
         "--transport",
         "stdio"
       ],
-      "cwd": "@BLOODSHOT@",
+      "env": {"SERENA_HOME": "@SERENA_HOME@"},
       "timeout": 120,
       "exposure": "direct",
       "description": "Symbol-level navigation and editing for Blood via the Blood language server"

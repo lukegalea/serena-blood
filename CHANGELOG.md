@@ -8,3 +8,6 @@
 - `serena-blood` CLI: `install`, `doctor [--project]`, `start`.
 - pytest suite (20 tests, both backends) with exact assertions; Blood fixture project validated by `blood check` / `blood test`.
 - pi MCP wiring, Bloodshot title-card benchmark (pi × DeepSeek V4.1 Flash, n=5 interleaved), docs site, CI workflow.
+- Blood std sources: downloaded per toolchain version from the release tag archive (tests excluded) into `~/.serena-blood/`, indexed as an extra workspace folder on the standalone backend; `request_definition` and `find_symbol` reach std symbols with compiler docs. Enabled by default; `ls_specific_settings.blood.std` / `std_version` / `std_dir` override. `serena-blood std install` and a `doctor` std line manage the cache.
+- Compiler backend references: `find_referencing_symbols` now works on `blood lsp` via `blood show --callers` (compiler-exact direct call/type edges; caller lines point at the enclosing binding). `ls_specific_settings.blood.references_provider` selects `auto` / `index` / `compiler`.
+- Fixed: the first benchmark was invalid (Serena tools never invoked in the serena arm); replaced by a three-arm run that records Serena tool-call counts per run.

@@ -18,10 +18,14 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-ARM_LABELS = {"baseline": "baseline (file tools)", "serena": "serena (symbol tools)"}
-ARM_COLORS = {"baseline": "#9e9e9e", "serena": "#4a7fd4"}
+ARM_LABELS = {
+    "baseline": "baseline (file tools)",
+    "serena": "serena (symbol tools)",
+    "serena_only": "serena-only (symbol tools replace read)",
+}
+ARM_COLORS = {"baseline": "#9e9e9e", "serena": "#4a7fd4", "serena_only": "#1a7f37"}
 
-CAVEAT = "Anecdotal results: n=5 per arm, interleaved on a single machine (Threadripper 3960X, RTX 2080 Ti). Not a controlled study."
+CAVEAT = "Anecdotal results: n=5 per arm, three arms interleaved, single machine (Threadripper 3960X, RTX 2080 Ti). Not a controlled study."
 
 
 def median(values: list[float]) -> float:
@@ -54,6 +58,11 @@ def summarize(results: list[dict]) -> dict:
     tokens = [float(r["usage"]["totalTokens"]) for r in results]
     costs = [r["usage"]["cost_total"] for r in results]
     tool_counts = [sum(r["tool_calls"].values()) for r in results]
+    serena_counts = [float(r["serena_tool_calls"]) for r in results]
+    peak_ctx = [float(r["peak_context_tokens"]) for r in results]
+    inputs = [float(r["usage"]["input"]) for r in results]
+    cache_reads = [float(r["usage"]["cacheRead"]) for r in results]
+    outputs = [float(r["usage"]["output"]) for r in results]
     tool_mix: dict[str, int] = defaultdict(int)
     for r in results:
         for name, count in r["tool_calls"].items():
@@ -68,6 +77,12 @@ def summarize(results: list[dict]) -> dict:
         "cost_median": round(statistics.median(costs), 4) if costs else 0.0,
         "cost_total": round(sum(costs), 4),
         "tool_calls_median": median([float(c) for c in tool_counts]),
+        "serena_calls_median": median(serena_counts),
+        "peak_ctx_tokens_median": median(peak_ctx),
+        "input_median": median(inputs),
+        "cache_read_median": median(cache_reads),
+        "output_median": median(outputs),
+        "runs_with_zero_serena_calls": sum(1 for r in results if r["serena_tool_calls"] == 0),
         "tool_mix": dict(sorted(tool_mix.items(), key=lambda kv: -kv[1])),
         "turns_median": median([float(r["turns"]) for r in results]),
         "tool_errors": sum(r["tool_errors"] for r in results),
@@ -75,12 +90,18 @@ def summarize(results: list[dict]) -> dict:
     }
 
 
+ARM_ITER_ORDER = ("baseline", "serena", "serena_only")
+
+
 def arm_table_rows(arm_summaries: dict[str, dict]) -> list[str]:
     rows = [
-        "| arm | success | wall s (median, min–max) | tokens (median, min–max) | cost $ (median) | tool calls (median) |",
-        "|---|---|---|---|---|---|",
+        (
+            "| arm | success | Serena calls (median) | wall s (median, min–max) | peak ctx tokens (median) | "
+            "tokens (median) | cost $ (median) | input / cacheRead / output (median) |"
+        ),
+        "|---|---|---|---|---|---|---|---|",
     ]
-    for arm in ("baseline", "serena"):
+    for arm in ARM_ITER_ORDER:
         if arm not in arm_summaries:
             continue
         s = arm_summaries[arm]
@@ -88,10 +109,12 @@ def arm_table_rows(arm_summaries: dict[str, dict]) -> list[str]:
         tmin, tmax = s["total_tokens_minmax"]
         rows.append(
             f"| {ARM_LABELS[arm]} | {s['successes']}/{s['n']} "
+            f"| {fmt(s['serena_calls_median'])} "
             f"| {fmt(s['wall_sec_median'])} ({fmt(wmin)}–{fmt(wmax)}) "
+            f"| {fmt(s['peak_ctx_tokens_median'])} "
             f"| {fmt(s['total_tokens_median'])} ({fmt(tmin)}–{fmt(tmax)}) "
             f"| {s['cost_median']:.4f} "
-            f"| {fmt(s['tool_calls_median'])} |"
+            f"| {fmt(s['input_median'])} / {fmt(s['cache_read_median'])} / {fmt(s['output_median'])} |"
         )
     return rows
 
@@ -101,6 +124,7 @@ def svg_bar_chart(
 ) -> None:
     width, height = 640, 360
     margin_l, margin_b, margin_t = 64, 48, 40
+
     plot_w = width - margin_l - 24
     plot_h = height - margin_b - margin_t
     vmax = max(values.values(), default=1.0) or 1.0
@@ -185,9 +209,10 @@ def svg_tool_mix(path: Path, tool_mixes: dict[str, dict[str, int]], top: int = 8
 
 def build_scenario_dir(out_dir: Path, scenario_id: str, summaries: dict[str, dict]) -> None:
     headline = arm_table_rows(summaries)
+    validity = sum(s["runs_with_zero_serena_calls"] for arm, s in summaries.items() if arm in ("serena", "serena_only"))
     (out_dir / "summary.md").write_text("\n".join(headline) + "\n")
 
-    tool_mixes = {arm: summaries[arm]["tool_mix"] for arm in ("baseline", "serena") if arm in summaries}
+    tool_mixes = {arm: summaries[arm]["tool_mix"] for arm in ARM_ITER_ORDER if arm in summaries}
     svg_bar_chart(
         out_dir / "wall-time.svg",
         "Wall time per completed task (s)",
@@ -204,21 +229,23 @@ def build_scenario_dir(out_dir: Path, scenario_id: str, summaries: dict[str, dic
     svg_tool_mix(out_dir / "tool-mix.svg", tool_mixes)
 
     tool_lines = []
-    for arm in ("baseline", "serena"):
+    for arm in ARM_ITER_ORDER:
         if arm not in summaries:
             continue
         mix = summaries[arm]["tool_mix"]
         top = ", ".join(f"`{name}` ×{count}" for name, count in list(mix.items())[:10])
         tool_lines.append(f"- **{ARM_LABELS[arm]}**: {top or 'no tool calls recorded'}")
-
     index = [
         f"# Benchmark: {scenario_id}",
         "",
         "pi agent builds a Bloodshot title-card film with the DeepSeek V4.1 Flash model,",
-        "with plain file tools (baseline) versus the Serena symbol tools (serena).",
+        "across three arms: plain file tools (baseline), the Serena symbol tools added (serena),",
+        "and the Serena symbol tools replacing read (serena-only).",
         "Gates: `./scripts/bloodshot verify bench_title` reports CLEAN and the f30 still renders at 1920×1080.",
         "",
         *headline,
+        "",
+        f"Serena-arm runs with zero Serena tool calls: {validity}.",
         "",
         "## Tool mix",
         "",
