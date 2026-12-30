@@ -11,8 +11,15 @@ from pathlib import Path
 from solidlsp.ls_exceptions import SolidLSPException
 
 from serena_blood import register
-from serena_blood.language_server import BloodDependencyProvider, BloodLanguageServer
-from serena_blood.standalone import STANDALONE_VERSION, default_install_dir, ensure_standalone, target
+from serena_blood.language_server import BloodDependencyProvider, BloodLanguageServer, resolve_std_version
+from serena_blood.standalone import (
+    STANDALONE_VERSION,
+    default_install_dir,
+    default_std_dir,
+    ensure_standalone,
+    ensure_std,
+    target,
+)
 
 
 def cmd_install(args: argparse.Namespace) -> int:
@@ -29,6 +36,48 @@ def cmd_install(args: argparse.Namespace) -> int:
     )
     print(path)
     return 0
+
+
+def cmd_std_install(args: argparse.Namespace) -> int:
+    version = args.version or _resolve_std_version_for_cli()
+    if version is None:
+        print(
+            "error: cannot resolve the std version (no --version, no toolchain pin in workspace.blood/package.blood, "
+            "blood not on PATH)",
+            file=sys.stderr,
+        )
+        return 1
+    std_dir = ensure_std(version, Path(args.dir) if args.dir else None)
+    count = sum(1 for _ in std_dir.rglob("*.blood"))
+    print(f"{std_dir} ({count} files)")
+    return 0
+
+
+def _resolve_std_version_for_cli() -> str | None:
+    version, _source = resolve_std_version(os.getcwd(), {})
+    return version
+
+
+def _doctor_std_lines() -> list[str]:
+    """Std source cache status lines for doctor (non-mutating: never downloads)."""
+    version, source = resolve_std_version(os.getcwd(), {})
+    if version is None:
+        return [
+            "std: unavailable (cannot resolve version: no toolchain pin in workspace.blood/package.blood and blood not on PATH)"
+        ]
+    std_dir = default_std_dir(version)
+    if not (std_dir / ".complete").is_file():
+        lines = [
+            f"std: unavailable (v{version} not installed; run: serena-blood std install, or start a project to fetch it)"
+        ]
+    else:
+        count = sum(1 for _ in std_dir.rglob("*.blood"))
+        lines = [f"std: v{version} (from {source}) -> {std_dir} ({count} files)"]
+    if ".cache" in std_dir.parts:
+        lines.append(
+            "std: warning — std path contains an ignored directory component (.cache); set ls_specific_settings.blood.std_dir"
+        )
+    return lines
 
 
 def _resolve_launch_command(backend: str) -> list[str]:
@@ -61,6 +110,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     print(
         f"standalone managed:     {default_install_dir() / f'blood-language-server-v{STANDALONE_VERSION}' / 'blood-language-server'}"
     )
+
+    for line in _doctor_std_lines():
+        print(line)
 
     blood = shutil.which("blood")
     if blood:
@@ -123,6 +175,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_install.add_argument("--dir", help="install directory (default: $SERENA_BLOOD_HOME or user cache)")
     p_install.set_defaults(func=cmd_install)
+
+    p_std = sub.add_parser("std", help="manage the Blood std source cache")
+    p_std_sub = p_std.add_subparsers(dest="std_command", required=True)
+    p_std_install = p_std_sub.add_parser(
+        "install", help="download the Blood std sources (std/**.blood, tests excluded)"
+    )
+    p_std_install.add_argument(
+        "--version", default=None, help="std version (default: toolchain pin or installed compiler)"
+    )
+    p_std_install.add_argument("--dir", help="parent cache directory (default: $SERENA_BLOOD_HOME or ~/.serena-blood)")
+    p_std_install.set_defaults(func=cmd_std_install)
 
     p_doctor = sub.add_parser("doctor", help="print resolved binaries, launch commands, and registry status")
     p_doctor.add_argument("--project", help="also start the language server on this project and time it")

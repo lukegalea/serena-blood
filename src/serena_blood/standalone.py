@@ -8,8 +8,10 @@ install a version it has no hash for.
 """
 
 import hashlib
+import json
 import os
 import platform
+import re
 import shutil
 import tarfile
 import tempfile
@@ -154,3 +156,84 @@ def ensure_standalone(
     finally:
         archive.unlink(missing_ok=True)
     return dest
+
+
+STD_TARBALL_URL_FMT = "https://github.com/anomalyco/blood/archive/refs/tags/v{version}.tar.gz"
+
+
+def default_std_dir(version: str) -> Path:
+    """Default std source cache dir for ``version``: $SERENA_BLOOD_HOME or ``~/.serena-blood``.
+
+    Deliberately not ``default_install_dir()``: its default (``~/.cache/serena-blood``) contains
+    a ``.cache`` component, which both SolidLSP and the standalone server skip when indexing.
+    """
+    env = os.environ.get("SERENA_BLOOD_HOME", "~/.serena-blood")
+    return Path(env).expanduser() / f"std-v{version}"
+
+
+def ensure_std(version: str, install_dir: Path | None = None) -> Path:
+    """Download the Blood std sources for ``version``; return the directory holding ``std/**.blood``.
+
+    ``install_dir`` is the parent cache directory (defaults to :func:`default_std_dir`'s parent).
+    The tree is extracted to a temp dir and atomically moved into place, gated by a ``.complete``
+    marker, so a partially-extracted std is never used.
+    """
+    parent = Path(install_dir).expanduser() if install_dir is not None else default_std_dir(version).parent
+    final = parent / f"std-v{version}"
+    if (final / ".complete").is_file():
+        return final
+
+    url = STD_TARBALL_URL_FMT.format(version=version)
+    import urllib.error
+    import urllib.request
+
+    parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=str(parent), prefix=".std-dl-", suffix=".tar.gz")
+    os.close(fd)
+    archive = Path(tmp_name)
+    tmpdir = Path(tempfile.mkdtemp(dir=str(parent), prefix=".std-extract-"))
+    try:
+        try:
+            with urllib.request.urlopen(url, timeout=600) as response, archive.open("wb") as f:
+                shutil.copyfileobj(response, f)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise SolidLSPException(
+                    f"failed to fetch Blood std sources v{version}: HTTP 404 — tag v{version} has no release "
+                    "archive; set ls_specific_settings.blood.std_version or std: false"
+                ) from e
+            raise SolidLSPException(
+                f"failed to fetch Blood std sources v{version}: {e}; set ls_specific_settings.blood.std_version or std: false"
+            ) from e
+        except Exception as e:
+            raise SolidLSPException(
+                f"failed to fetch Blood std sources v{version}: {e}; set ls_specific_settings.blood.std_version or std: false"
+            ) from e
+
+        member_re = re.compile(r"^[^/]+/(std/.+\.blood)$")
+        count = 0
+        with tarfile.open(archive, "r:gz") as tf:
+            for member in tf:
+                if not member.isfile():
+                    continue
+                match = member_re.match(member.name)
+                if not match or match.group(1).endswith("_tests.blood"):
+                    continue
+                rel = match.group(1)
+                src = tf.extractfile(member)
+                if src is None:  # pragma: no cover — isfile() members always have content
+                    raise SolidLSPException(f"archive member {member.name!r} is not a regular file")
+                dest = tmpdir / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(src.read())
+                count += 1
+        if count == 0:
+            raise SolidLSPException(f"failed to fetch Blood std sources v{version}: no std/*.blood files in {url}")
+        (tmpdir / ".complete").write_text(json.dumps({"version": version, "files": count}))
+        if final.exists():
+            shutil.rmtree(final)
+        os.replace(tmpdir, final)
+    finally:
+        archive.unlink(missing_ok=True)
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    return final

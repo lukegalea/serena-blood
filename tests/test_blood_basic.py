@@ -1,12 +1,17 @@
 """Exact-assertion tests for the Blood SolidLSP adapter, over both backends."""
 
+import json
 import logging
+import os
+import shutil
 from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 from conftest import copy_fixture, create_ls
 from solidlsp.ls_exceptions import SolidLSPException
+
+from serena_blood.language_server import resolve_std_version
 
 MAIN = "main.blood"
 HELPER = str(Path("lib") / "helper.blood")
@@ -26,7 +31,7 @@ def _line_col(repo: Path, rel_path: str, needle: str, ident: str | None = None) 
 
 
 @contextmanager
-def project_code_editor(repo_path: Path):
+def project_code_editor(repo_path: Path, ls_specific_settings: dict | None = None):
     """Yield (repo, LanguageServerCodeEditor) backed by a Serena Project on the given copy."""
     from serena.code_editor import LanguageServerCodeEditor
     from serena.config.serena_config import ProjectConfig, SerenaConfig
@@ -43,7 +48,7 @@ def project_code_editor(repo_path: Path):
         ignore_all_files_in_gitignore=True,
         initial_prompt="",
         encoding="utf-8",
-        ls_specific_settings={"blood": {"backend": "standalone"}},
+        ls_specific_settings={"blood": {"backend": "standalone", **(ls_specific_settings or {})}},
     )
     project = Project(project_root=str(repo_path), project_config=project_config, serena_config=serena_config)
     project.create_language_server_manager()
@@ -51,6 +56,44 @@ def project_code_editor(repo_path: Path):
         yield repo_path, LanguageServerCodeEditor(LanguageServerSymbolRetriever(project))
     finally:
         project.shutdown(timeout=5)
+
+
+@contextmanager
+def project_agent(repo_path: Path, ls_specific_settings: dict | None = None):
+    """Yield (repo, SerenaAgent) with the project activated and background init tasks drained.
+
+    The agent owns the language server manager; shut the project down to stop its servers.
+    """
+    import time
+
+    from serena.agent import SerenaAgent
+    from serena.config.serena_config import ProjectConfig, RegisteredProject, SerenaConfig
+    from serena.project import Project
+    from solidlsp.ls_config import LanguageServerRegistry
+
+    serena_config = SerenaConfig(log_level=logging.INFO, web_dashboard=False)
+    project_config = ProjectConfig(
+        project_name="blood_agent_test",
+        language_servers=[LanguageServerRegistry.get_instance().resolve("blood")],
+        ignored_paths=[],
+        read_only=False,
+        ignore_all_files_in_gitignore=True,
+        initial_prompt="",
+        encoding="utf-8",
+        ls_specific_settings={"blood": {"backend": "standalone", **(ls_specific_settings or {})}},
+    )
+    project = Project(project_root=str(repo_path), project_config=project_config, serena_config=serena_config)
+    serena_config.add_registered_project(
+        RegisteredProject(project_root=str(repo_path), project_config=project_config, project_instance=project)
+    )
+    agent = SerenaAgent(project=str(repo_path), serena_config=serena_config)
+    try:
+        deadline = time.monotonic() + 120
+        while agent.get_current_tasks() and time.monotonic() < deadline:
+            time.sleep(0.2)
+        yield repo_path, agent
+    finally:
+        project.shutdown(timeout=10)
 
 
 @pytest.mark.blood
@@ -140,12 +183,100 @@ class TestBloodReferences:
 
 
 @pytest.mark.blood
-class TestCompilerReferencesContract:
-    def test_references_raise_clear_error(self, ls_compiler) -> None:
-        repo = Path(ls_compiler.repository_root_path)
+class TestCompilerReferences:
+    def test_references_on_compiler_backend_are_exact(self, ls_compiler_refs) -> None:
+        repo = Path(ls_compiler_refs.repository_root_path)
         def_line, def_col = _line_col(repo, MAIN, "pub fn greet(", "greet")
-        with pytest.raises(SolidLSPException, match="no find-references"):
-            ls_compiler.request_references(MAIN, def_line, def_col)
+        references = ls_compiler_refs.request_references(MAIN, def_line, def_col)
+        # the compiler records direct-call edges and reports each caller's enclosing binding line:
+        # greet is called inside `pub fn main` (line 7) and `test "greets"` (line 11), both 1-based
+        main_fn_line, _ = _line_col(repo, MAIN, "pub fn main(", "main")
+        greets_line, _ = _line_col(repo, MAIN, 'test "greets"', "greets")
+        actual = sorted((r["range"]["start"]["line"], r["range"]["start"]["character"]) for r in references)
+        expected = sorted([(main_fn_line, 0), (greets_line, 0)])
+        assert actual == expected, f"expected the two caller bindings, got {actual}"
+        assert all(r["uri"].endswith(MAIN) for r in references)
+
+    def test_references_type_symbol_on_compiler_backend(self, ls_compiler_refs) -> None:
+        repo = Path(ls_compiler_refs.repository_root_path)
+        def_line, def_col = _line_col(repo, HELPER, "pub struct Caps", "Caps")
+        render_line, _ = _line_col(repo, HELPER, "pub fn Caps.render(c: Caps)", "Caps")
+        references = ls_compiler_refs.request_references(HELPER, def_line, def_col)
+        assert len(references) == 1, f"expected exactly the render signature, got {references}"
+        loc = references[0]
+        assert loc["uri"].endswith(HELPER)
+        assert loc["range"]["start"]["line"] == render_line
+        line_text = (repo / HELPER).read_text().splitlines()[render_line]
+        col = loc["range"]["start"]["character"]
+        assert line_text[col : col + len("Caps")] == "Caps", f"column does not land on Caps: {line_text!r} @{col}"
+
+    def test_references_provider_index_on_compiler_raises(self, tmp_path_factory) -> None:
+        if shutil.which("blood") is None:
+            pytest.skip("blood toolchain not on PATH")
+        repo = copy_fixture(tmp_path_factory, "blood-provider-index")
+        server = create_ls(
+            repo, "compiler", tmp_path_factory.mktemp("solidlsp-provider-index"), references_provider="index"
+        )
+        with server.start_server_context():
+            def_line, def_col = _line_col(repo, MAIN, "pub fn greet(", "greet")
+            with pytest.raises(SolidLSPException, match="references_provider"):
+                server.request_references(MAIN, def_line, def_col)
+
+
+@pytest.mark.blood
+class TestStdIndexing:
+    def test_std_sources_indexed(self, ls_std) -> None:
+        from solidlsp.ls_utils import SymbolUtils
+
+        repo = Path(ls_std.repository_root_path)
+        symbols = ls_std.request_full_symbol_tree()
+        assert SymbolUtils.symbol_tree_contains_name(symbols, "write_out"), "write_out not found in std symbol tree"
+        call_line, call_col = _line_col(repo, MAIN, "std.sys.Stdio.write_out(", "write_out")
+        locations = ls_std.request_definition(MAIN, call_line, call_col)
+        assert len(locations) == 1, f"expected one definition for write_out, got {locations}"
+        loc = locations[0]
+        expected_path = str(Path(ls_std._std_root) / "sys" / "host.blood")
+        assert loc["absolutePath"] == expected_path, f"unexpected definition: {loc}"
+        assert loc["range"]["start"]["line"] == 173  # pinned: fn write_out in v0.0.26 std/sys/host.blood
+
+    def test_find_symbol_std_docs(self, ls_std, std_cache) -> None:
+        with project_agent(Path(ls_std.repository_root_path), {"std_dir": str(std_cache.parent)}) as (_repo, agent):
+            from serena.tools.symbol_tools import FindSymbolTool
+
+            out = agent.get_tool(FindSymbolTool).apply("write_out", include_info=True)
+        entries = json.loads(out)
+        host = [e for e in entries if str(e.get("relative_path", "")).endswith("std-v0.0.26/std/sys/host.blood")]
+        rels = [e.get("relative_path") for e in entries]
+        assert host, f"no std/std/sys/host.blood entry in find_symbol results: {rels}"
+        assert "Writes all of" in json.dumps(host[0].get("info")), (
+            f"compiler docs missing from info: {host[0].get('info')}"
+        )
+
+    def test_std_not_ignored(self, ls_std) -> None:
+        assert ls_std._std_root is not None
+        std_file = next(Path(ls_std._std_root).rglob("*.blood"))
+        rel = os.path.relpath(std_file, ls_std.repository_root_path)
+        assert ls_std.is_ignored_path(rel) is False, f"std file wrongly ignored: {rel}"
+        assert ls_std.is_ignored_path(".cache/x.blood") is True
+
+    def test_std_version_resolution(self, tmp_path) -> None:
+        (tmp_path / "workspace.blood").write_text('toolchain: "0.0.23"')
+        assert resolve_std_version(str(tmp_path), {}) == ("0.0.23", "workspace.blood")
+        assert resolve_std_version(str(tmp_path), {"std_version": "0.0.26"}) == ("0.0.26", "setting")
+
+    def test_std_failure_is_non_fatal(self, tmp_path_factory, monkeypatch) -> None:
+        from serena_blood import language_server as ls_module
+
+        def _boom(version, install_dir=None):
+            raise SolidLSPException("boom")
+
+        monkeypatch.setattr(ls_module, "ensure_std", _boom)
+        repo = copy_fixture(tmp_path_factory, "blood-std-fail")
+        server = create_ls(repo, "standalone", tmp_path_factory.mktemp("solidlsp-std-fail"))
+        with server.start_server_context():
+            assert server._std_root is None
+            syms, _ = server.request_document_symbols(MAIN).get_all_symbols_and_roots()
+            assert {s["name"] for s in syms} == {"greet", "main"}
 
 
 @pytest.mark.blood
