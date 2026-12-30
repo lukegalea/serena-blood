@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "serena-blood"
-version = "0.1.0"
+version = "0.2.0"
 description = "Out-of-tree Serena/SolidLSP language-server adapter for the Blood programming language"
 readme = "README.md"
 license = "MIT"
@@ -17,6 +17,8 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/lukegalea/serena-blood"
+Documentation = "https://lukegalea.github.io/serena-blood/"
+Changelog = "https://github.com/lukegalea/serena-blood/blob/main/CHANGELOG.md"
 
 [project.entry-points."solidlsp.language_server_registration"]
 blood = "serena_blood:register"

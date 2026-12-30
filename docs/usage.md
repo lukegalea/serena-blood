@@ -70,6 +70,10 @@ All settings live under `ls_specific_settings.blood` in `.serena/project.yml` (o
 | `ls_args` | *(auto)* | override of the arguments added to the base command |
 | `ls_extra_args` | `[]` | extra arguments appended to the launch command |
 | `initializationOptions` | `{}` | merged into the LSP `initialize` request |
+| `std` | `true` | download and index the Blood std sources (standalone backend only) |
+| `std_version` | *(auto)* | std version to index; default resolves the `toolchain` pin in `workspace.blood`/`package.blood`, else the installed `blood --version` |
+| `std_dir` | *(auto)* | parent cache directory for the std sources (default `~/.serena-blood`; avoid `.cache` paths — indexers skip them) |
+| `references_provider` | `auto` | `auto` / `index` / `compiler` — `compiler` resolves references via `blood show --callers` even on the `blood lsp` backend |
 
 Example:
 
@@ -82,7 +86,7 @@ ls_specific_settings:
 
 ## Limitations
 
-- **Compiler backend has no references.** `blood lsp` implements diagnostics, hover, definition, documentSymbol, foldingRange and workspace/symbol, but not `textDocument/references`. Asking for references with this backend raises a clear `SolidLSPException` telling you to switch backends. The standalone backend (default) provides workspace-wide references.
-- **The std library is not indexable.** Blood ships its standard library as `std-store/sysroot.k2` (binary), so symbol tools only see your own sources. Use `blood show --sig <path>` / `blood map --sig` for std lookups.
+- **Compiler-backend references are compiler-exact edges.** `blood lsp` has no native `textDocument/references`; by default (`references_provider: auto`) the adapter resolves references through `blood show --callers --kind all --json`, which records direct call/type edges and reports each caller's *enclosing binding* line (not the exact call-site line/column). Set `references_provider: index` to force the standalone-style error instead, or use the standalone backend (default) for full LSP references.
+- **Std indexing is network-dependent, and path-addressed tools cannot address std paths.** Std sources are fetched once per version from the release tag archive (~55 MB) into `~/.serena-blood/`; if the fetch fails (offline, unknown toolchain pin), the server starts without std and logs a warning — set `std_version` explicitly or `std: false` to control this. Symbol-tree tools (`find_symbol`, `request_definition`, `request_full_symbol_tree`) reach std symbols, but tools that take a path (`get_symbols_overview`, `find_file`-style listing) reject std paths as outside the project root.
 - **Manifests parse as manifests.** `package.blood` / `workspace.blood` are Blood-literal config files with the `.blood` extension; the language server handles them, but don't expect rich symbol information there.
 - **Statement-level symbol ranges are synthesized** for the standalone backend: it reports name-only ranges, and the adapter extends them to the full definition by brace matching (string-literal and `//`-comment aware). Pathological unbalanced braces inside string literals can confuse the extension; the compiler backend is unaffected.
