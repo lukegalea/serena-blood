@@ -20,16 +20,16 @@ from pathlib import Path
 
 from solidlsp.ls_exceptions import SolidLSPException
 
-STANDALONE_VERSION = "0.0.24"
+STANDALONE_VERSION = "0.0.30"
 
 RELEASE_URL_FMT = "https://github.com/LegacyCodeHQ/vscode-blood/releases/download/blood-language-server%2Fv{version}/blood-language-server-{target}.{ext}"
 
 STANDALONE_SHA256: dict[str, str] = {
-    "x86_64-unknown-linux-gnu": "b9bf2606c84fe0574d79fca497d7ce1fc87728374d23cf9bf570e36bdbd38d72",
-    "aarch64-unknown-linux-gnu": "b01eeb761a248e1dc0ee87cce88f1881d3b063a0bb227a0e561406bcc7b9212a",
-    "aarch64-apple-darwin": "0c0f31213ec0fdaaf15cf3fd3b95087e1a7a4387c68f71c7826fffb1f79587c4",
-    "x86_64-apple-darwin": "d870cefca67e42878ab5ea817534f7579ad98f65243da9653bb1e1b6748c216b",
-    "x86_64-pc-windows-msvc": "abf4ff43b64199c3c45ff17aaa434d934dee04df6a9c184ea9012963a175a8ea",
+    "x86_64-unknown-linux-gnu": "19194556c36e58455f909340a8b8ab91265686f74b7f649d8fba19bec1e5cdd2",
+    "aarch64-unknown-linux-gnu": "eca2bb07b4e373ff64e3bf0b446d8990054106a44200e99c5529c5483eb87ff3",
+    "aarch64-apple-darwin": "2360743ca6865c1d95b90c6454d02ea30db2407ef2206ea14cd2bda9126f896e",
+    "x86_64-apple-darwin": "e8f6561d6d66d7147025e2f6487293f26220028718c6626c8e4a79a9aa3ea64f",
+    "x86_64-pc-windows-msvc": "19ccdf871c4b5f8d9b69b3821caeb0686c6967e521b8c03b8ec303a8d4211504",
 }
 
 

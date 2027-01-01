@@ -29,7 +29,7 @@ jobs:
 
       - name: Install Blood toolchain
         run: |
-          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.26
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.30
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
 
       - name: Run Blood adapter tests

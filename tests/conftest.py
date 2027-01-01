@@ -66,10 +66,10 @@ def ls_compiler_refs(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def std_cache(tmp_path_factory):
-    """Blood std sources for v0.0.26, downloaded once per session into the session tmp."""
+    """Blood std sources for v0.0.30, downloaded once per session into the session tmp."""
     from serena_blood.standalone import ensure_std
 
-    return ensure_std("0.0.26", tmp_path_factory.mktemp("std-cache"))
+    return ensure_std("0.0.30", tmp_path_factory.mktemp("std-cache"))
 
 
 @pytest.fixture(scope="module")

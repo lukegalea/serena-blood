@@ -5,12 +5,12 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-# --- Blood toolchain (pinned 0.0.26) -----------------------------------------
+# --- Blood toolchain (pinned 0.0.30) -----------------------------------------
 export PATH="$HOME/.blood/bin:$PATH"
 if [[ ! -x "$HOME/.blood/bin/blood" ]]; then
-  echo "[setup] installing Blood 0.0.26 toolchain ..."
+  echo "[setup] installing Blood 0.0.30 toolchain ..."
   curl -fsSL https://blood-lang.org/install.sh -o /tmp/blood-install.sh
-  sh /tmp/blood-install.sh --version 0.0.26
+  sh /tmp/blood-install.sh --version 0.0.30
 fi
 
 # --- Python package + venv ----------------------------------------------------
@@ -21,7 +21,7 @@ fi
 
 # --- Standalone blood-language-server (repo-local cache) ----------------------
 export SERENA_BLOOD_HOME="$REPO_ROOT/.serena-blood"
-if [[ -f pyproject.toml && -x "$REPO_ROOT/.venv/bin/serena-blood" && ! -x "$SERENA_BLOOD_HOME/blood-language-server-v0.0.24/blood-language-server" ]]; then
+if [[ -f pyproject.toml && -x "$REPO_ROOT/.venv/bin/serena-blood" && ! -x "$SERENA_BLOOD_HOME/blood-language-server-v0.0.30/blood-language-server" ]]; then
   serena-blood install || echo "[setup] WARNING: serena-blood install failed; run it manually" >&2
 fi
 

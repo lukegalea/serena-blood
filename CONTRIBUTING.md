@@ -16,7 +16,7 @@ Blood releases almost daily; if an upgrade broke the adapter, say which version 
 ## Pull requests
 
 1. Fork, branch off `main`.
-2. `devenv shell` gives you the pinned Blood toolchain (0.0.26) on PATH; otherwise install Blood and keep `blood` on `PATH` — the compiler-backend tests skip without it.
+2. `devenv shell` gives you the pinned Blood toolchain (0.0.30) on PATH; otherwise install Blood and keep `blood` on `PATH` — the compiler-backend tests skip without it.
 3. `uv sync` to set up the Python environment (Python 3.11–3.14).
 4. Run the suite: `uv run pytest -m blood -v`. Tests are exact-assertion contract tests over live language-server processes; a new feature should pin observable behaviour (what a consumer observes), not internals.
 5. `uvx ruff check . && uvx ruff format .` before committing.

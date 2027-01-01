@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "serena-blood"
-version = "0.2.0"
+version = "0.2.1"
 description = "Out-of-tree Serena/SolidLSP language-server adapter for the Blood programming language"
 readme = "README.md"
 license = "MIT"

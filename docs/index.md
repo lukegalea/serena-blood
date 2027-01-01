@@ -13,7 +13,7 @@ Two backends are supported:
 
 ```sh
 # 1. Blood toolchain
-curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.26
+curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.30
 
 # 2. Serena with the adapter
 uv tool install -p 3.13 serena-agent --with "git+https://github.com/lukegalea/serena-blood"
@@ -22,7 +22,7 @@ uv tool install -p 3.13 serena-agent --with "git+https://github.com/lukegalea/se
 serena-blood doctor
 ```
 
-The first project start downloads `blood-language-server` v0.0.24 (SHA-256 pinned) into your cache. Details: [install](install.md), [usage](usage.md).
+The first project start downloads `blood-language-server` v0.0.30 (SHA-256 pinned) into your cache. Details: [install](install.md), [usage](usage.md).
 
 ## Does it help agents?
 
@@ -32,6 +32,6 @@ Anecdotal benchmark (n=5 per arm, three arms interleaved, single machine): pi ×
 
 ## Status
 
-- Blood toolchain pinned at 0.0.26; Blood releases almost daily and may break without notice.
+- Blood toolchain pinned at 0.0.30; Blood releases almost daily and may break without notice.
 - References: the compiler backend resolves them through `blood show --callers` (compiler-exact direct call/type edges; callers point at the enclosing binding line), and the standalone backend serves full workspace-wide references.
 - The Blood standard library ships as a binary store, but the release tags carry indexable sources: the adapter downloads them per toolchain version into `~/.serena-blood/` and indexes std as an extra workspace folder by default (`blood show --sig` / `blood map --sig` remain the CLI route). Note: path-addressed tools such as `get_symbols_overview` cannot address std paths; use `find_symbol` / `request_definition`.

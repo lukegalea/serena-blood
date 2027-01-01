@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 — 2027-01-01
+
+- Blood toolchain and language-server pins moved to v0.0.30: `blood` toolchain (CI, env setup, docs), standalone `blood-language-server` v0.0.30 (SHA-256 re-verified for all five targets), std fixture at 0.0.30. Suite (27 tests, both backends), `blood check`/`blood test` fixture, and lint pass on 0.0.30.
+
 ## 0.2.0 — 2026-12-30
 
 - Blood std sources: downloaded per toolchain version from the release tag archive (tests excluded) into `~/.serena-blood/`, indexed as an extra workspace folder on the standalone backend; `request_definition` and `find_symbol` reach std symbols with compiler docs. Enabled by default; `ls_specific_settings.blood.std` / `std_version` / `std_dir` override. `serena-blood std install` and a `doctor` std line manage the cache.

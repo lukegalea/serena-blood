@@ -237,7 +237,7 @@ class TestStdIndexing:
         loc = locations[0]
         expected_path = str(Path(ls_std._std_root) / "sys" / "host.blood")
         assert loc["absolutePath"] == expected_path, f"unexpected definition: {loc}"
-        assert loc["range"]["start"]["line"] == 173  # pinned: fn write_out in v0.0.26 std/sys/host.blood
+        assert loc["range"]["start"]["line"] == 173  # pinned: fn write_out in v0.0.30 std/sys/host.blood
 
     def test_find_symbol_std_docs(self, ls_std, std_cache) -> None:
         with project_agent(Path(ls_std.repository_root_path), {"std_dir": str(std_cache.parent)}) as (_repo, agent):
@@ -245,7 +245,7 @@ class TestStdIndexing:
 
             out = agent.get_tool(FindSymbolTool).apply("write_out", include_info=True)
         entries = json.loads(out)
-        host = [e for e in entries if str(e.get("relative_path", "")).endswith("std-v0.0.26/std/sys/host.blood")]
+        host = [e for e in entries if str(e.get("relative_path", "")).endswith("std-v0.0.30/std/sys/host.blood")]
         rels = [e.get("relative_path") for e in entries]
         assert host, f"no std/std/sys/host.blood entry in find_symbol results: {rels}"
         assert "Writes all of" in json.dumps(host[0].get("info")), (
@@ -262,7 +262,7 @@ class TestStdIndexing:
     def test_std_version_resolution(self, tmp_path) -> None:
         (tmp_path / "workspace.blood").write_text('toolchain: "0.0.23"')
         assert resolve_std_version(str(tmp_path), {}) == ("0.0.23", "workspace.blood")
-        assert resolve_std_version(str(tmp_path), {"std_version": "0.0.26"}) == ("0.0.26", "setting")
+        assert resolve_std_version(str(tmp_path), {"std_version": "0.0.30"}) == ("0.0.30", "setting")
 
     def test_std_failure_is_non_fatal(self, tmp_path_factory, monkeypatch) -> None:
         from serena_blood import language_server as ls_module

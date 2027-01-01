@@ -63,7 +63,7 @@ All settings live under `ls_specific_settings.blood` in `.serena/project.yml` (o
 |---|---|---|
 | `backend` | `standalone` | `standalone` (blood-language-server) or `compiler` (`blood lsp`) |
 | `compiler_path` | *(unset)* | `BLOOD_COMPILER` env for the standalone server; set to `""` to disable its compiler integration |
-| `standalone_version` | `0.0.24` | blood-language-server release tag to download |
+| `standalone_version` | `0.0.30` | blood-language-server release tag to download |
 | `standalone_sha256` | *(pinned)* | expected SHA-256 of the release archive (required when `standalone_version` differs from the pinned one) |
 | `ls_path` | *(auto)* | path to the server binary, bypassing the managed download |
 | `ls_base_cmd` | *(auto)* | full override of the base launch command (list of strings) |

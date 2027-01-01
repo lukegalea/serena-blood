@@ -6,7 +6,7 @@
 - A Blood toolchain (only needed for the `compiler` backend and for Blood projects in general):
 
   ```sh
-  curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.26
+  curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.30
   ```
 
 ## Install Serena with the adapter
@@ -21,7 +21,7 @@ The adapter registers itself through Serena's `solidlsp.language_server_registra
 
 ## The standalone language server
 
-The default backend uses [`blood-language-server`](https://github.com/LegacyCodeHQ/vscode-blood/releases) v0.0.24 (Rust, from the vscode-blood project). Serena downloads it on first project start into:
+The default backend uses [`blood-language-server`](https://github.com/LegacyCodeHQ/vscode-blood/releases) v0.0.30 (Rust, from the vscode-blood project). Serena downloads it on first project start into:
 
 - `$SERENA_BLOOD_HOME` if set, otherwise
 - `$XDG_CACHE_HOME/serena-blood` (default `~/.cache/serena-blood`)
@@ -49,4 +49,4 @@ serena-blood doctor --project ~/path/to/blood-project
 
 ## CI
 
-The repo's [CI workflow](https://github.com/lukegalea/serena-blood/blob/main/.github/workflows/ci.yml) runs the full pytest suite (both backends) against Blood 0.0.26 on every push.
+The repo's [CI workflow](https://github.com/lukegalea/serena-blood/blob/main/.github/workflows/ci.yml) runs the full pytest suite (both backends) against Blood 0.0.30 on every push.
